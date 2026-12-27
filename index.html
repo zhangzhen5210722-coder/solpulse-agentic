@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolPulse Agentic — Open Agentic Web Solana RPC, Token-2022 Rent &amp; Tx CU Diagnostics</title>
+  <meta name="description" content="Open Agentic Web Solana diagnostics powered by a 3-agent browser-side Neuro SAN network: live RPC jitter, SPL + Token-2022 rent audits, transaction CU decoding, and confirmed SHA-256 audit snapshots." />
+  <link rel="agent-manifest" href="./agent-manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+          <defs>
+            <linearGradient id="solGrad" x1="0" y1="0" x2="32" y2="32">
+              <stop offset="0%" stop-color="#14F195" />
+              <stop offset="100%" stop-color="#9945FF" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="28" height="28" rx="8" stroke="url(#solGrad)" stroke-width="2.2" />
+          <path d="M7 17h4.2l2.3-6 4 11 2.4-5H25" stroke="url(#solGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div>
+        <h1>SolPulse <span class="badge">Agentic · Open Agentic Web</span></h1>
+        <p class="subtitle">Browser-Side 3-Agent Neuro SAN Network for Solana RPC Jitter, Token-2022 Rent &amp; Tx CU Audits</p>
+      </div>
+    </div>
+
+    <div class="rpc-bar">
+      <label for="rpcPreset" class="sr-only">Select Solana RPC Network</label>
+      <select id="rpcPreset" class="select">
+        <option value="https://api.devnet.solana.com" selected>Solana Devnet (Public RPC)</option>
+        <option value="https://api.mainnet-beta.solana.com">Solana Mainnet-Beta (Public RPC)</option>
+        <option value="http://127.0.0.1:8899">Local / Lantern RPC (127.0.0.1:8899)</option>
+        <option value="custom">Custom RPC Endpoint...</option>
+      </select>
+      <input
+        id="customRpcInput"
+        type="url"
+        class="input hidden"
+        placeholder="https://your-rpc-endpoint.example"
+        aria-label="Custom RPC URL"
+      />
+      <a href="#assistant" class="btn btn-demo">Ask 3-Agent Assistant ↓</a>
+      <span id="rpcStatusPill" class="status-pill status-idle">
+        <span class="dot"></span>
+        <span id="rpcStatusText">Ready</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- OPEN AGENTIC WEB MULTI-AGENT ASSISTANT -->
+    <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+      <div class="assistant-top">
+        <div>
+          <h2 id="assistant-heading">Ask SolPulse Agentic <span class="new-pill">3 NEURO SAN AGENTS · BYOK</span></h2>
+          <p class="muted">
+            Coordinate <code>solpulse_coordinator</code>, <code>rpc_diagnostics_agent</code>, and <code>wallet_tx_auditor_agent</code>
+            directly in your browser to benchmark live Solana RPCs, audit SPL + Token-2022 rent, decode Devnet transactions, and commit confirmed SHA-256 audit snapshots.
+          </p>
+        </div>
+        <div class="manifest-links">
+          <a class="pill-btn" href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
+          <a class="pill-btn" href="./solpulse_agentic.network.json" target="_blank" rel="noopener">network.json</a>
+        </div>
+      </div>
+      <p class="assistant-note">
+        Your messages and the Solana telemetry this page reads are sent to the LLM provider you choose in AI model settings below. Your API key stays in your browser and is sent only to your selected provider. You confirm any irreversible ledger commit before it runs.
+      </p>
+      <p id="assistant-status" role="status">Connecting the multi-agent assistant… If this message stays, the assistant could not load. You can still use all SolPulse panels directly below.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="SolPulse modules">
+      <button class="tab active" data-tab="rpc" role="tab" aria-selected="true">
+        1. RPC Jitter &amp; Fee Lens
+      </button>
+      <button class="tab" data-tab="rent" role="tab" aria-selected="false">
+        2. SPL + Token-2022 Rent
+      </button>
+      <button class="tab" data-tab="tx" role="tab" aria-selected="false">
+        3. Live Tx CU Decoder
+      </button>
+      <button class="tab" data-tab="ledger" role="tab" aria-selected="false">
+        4. SHA-256 Audit Ledger <span id="ledgerCountBadge" class="new-pill">0 committed</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: RPC JITTER & PRIORITY FEES -->
+    <section id="tab-rpc" class="panel active" role="tabpanel">
+      <div class="panel-header">
+        <div>
+          <h2>Live Solana RPC Latency, Jitter &amp; Priority Fee Inspector</h2>
+          <p class="muted">
+            Measures single-call latency, 5-probe tail jitter (ideal for comparing public RPCs vs. local Lantern/FluxRPC),
+            and P50 / P75 / P90 priority fee percentiles.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="runBenchmarkBtn" class="btn btn-primary" type="button">Run Benchmark</button>
+          <button id="runJitterBtn" class="btn btn-secondary" type="button">Run 5x Jitter Probe</button>
+          <button id="compareRpcBtn" class="btn btn-ghost" type="button">Compare RPCs</button>
+        </div>
+      </div>
+
+      <div id="rpcAlert" class="alert hidden"></div>
+
+      <div class="grid-4">
+        <article class="stat-card">
+          <span class="stat-label">Round-Trip Latency</span>
+          <strong id="metricLatency" class="stat-value">—</strong>
+          <span id="metricLatencySub" class="stat-sub">Click benchmark or ask assistant</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Current Slot</span>
+          <strong id="metricSlot" class="stat-value">—</strong>
+          <span id="metricHeightSub" class="stat-sub">Block height: —</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Solana Core Version</span>
+          <strong id="metricVersion" class="stat-value">—</strong>
+          <span id="metricSamplesSub" class="stat-sub">Fee samples: —</span>
+        </article>
+        <article class="stat-card accent-card">
+          <span class="stat-label">Recommended P75 Fee</span>
+          <strong id="metricP75" class="stat-value">—</strong>
+          <span id="metricP75Sub" class="stat-sub">microLamports / CU</span>
+        </article>
+      </div>
+
+      <div id="jitterCard" class="card">
+        <div class="card-head">
+          <h3>5-Probe RPC Latency Sparkline &amp; Tail Jitter</h3>
+          <span id="jitterChip" class="chip">Click "Run 5x Jitter Probe"</span>
+        </div>
+        <div id="jitterWrap" class="jitter-wrap">
+          <div class="empty-state">Measures 5 sequential <code>getSlot</code> probes to expose tail-latency spikes hidden by single pings.</div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Priority Fee Distribution (microLamports / CU)</h3>
+            <span class="chip">Last 150 Slots</span>
+          </div>
+          <div id="feeBars" class="bar-chart">
+            <div class="empty-state">Run a live benchmark to chart recent Solana priority fee percentiles.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Transaction Fee &amp; Compute Unit Estimator</h3>
+            <span class="chip">Base: 5,000 lamports</span>
+          </div>
+          <div class="calc-row">
+            <label for="cuPreset">Transaction Profile</label>
+            <select id="cuPreset" class="select full">
+              <option value="50000">Simple SPL Transfer (50,000 CU)</option>
+              <option value="200000" selected>Standard DeFi Swap (200,000 CU)</option>
+              <option value="400000">Multi-Hop / Aggregator Swap (400,000 CU)</option>
+              <option value="800000">Complex Program Interaction (800,000 CU)</option>
+            </select>
+          </div>
+          <div class="calc-row">
+            <label for="tierSelect">Fee Urgency Tier</label>
+            <select id="tierSelect" class="select full">
+              <option value="p50">Standard (P50 Median)</option>
+              <option value="p75" selected>Fast / Recommended (P75)</option>
+              <option value="p90">High Congestion (P90)</option>
+              <option value="max">Max Observed</option>
+            </select>
+          </div>
+          <div class="calc-summary">
+            <div>
+              <span class="muted small">Estimated Total Tx Cost</span>
+              <strong id="estSolCost" class="big-sol">0.000005000 SOL</strong>
+            </div>
+            <div class="right">
+              <span class="muted small">Priority Portion</span>
+              <span id="estPriorityLamports" class="mono">0 lamports</span>
+            </div>
+          </div>
+          <p class="formula-note">
+            Formula: <code>5,000 + ceil((ComputeUnits × microLamports) / 1,000,000)</code> lamports
+          </p>
+        </div>
+      </div>
+
+      <div id="compareCard" class="card hidden">
+        <div class="card-head">
+          <h3>Multi-RPC Latency &amp; Health Comparison</h3>
+          <span class="chip">Live Parallel Probe</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Status</th>
+                <th>Latency</th>
+                <th>Slot</th>
+                <th>P75 Priority Fee</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DUAL-PROGRAM TRAPPED SOL RENT SCANNER -->
+    <section id="tab-rent" class="panel" role="tabpanel">
+      <div class="panel-header">
+        <div>
+          <h2>Dual-Program Trapped SOL Rent Scanner (SPL + Token-2022)</h2>
+          <p class="muted">
+            Audits <strong>both</strong> Legacy SPL Token (<code>Tokenkeg...</code>) and <strong>Token-2022</strong> (<code>TokenzQd...</code>)
+            zero-balance accounts locking ~0.002039+ SOL each, and generates program-accurate CLI reclaim commands.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="exportRentBtn" class="btn btn-ghost" type="button" disabled>Export Audit JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="scan-form">
+          <input
+            id="walletAddressInput"
+            type="text"
+            class="input flex-1 mono"
+            placeholder="Paste any Solana public address (Base58)..."
+            aria-label="Solana wallet address"
+          />
+          <button id="scanRentBtn" class="btn btn-primary" type="button">Scan SPL + Token-2022</button>
+        </div>
+        <div class="sample-row">
+          <span class="muted small">Quick tests (100% read-only):</span>
+          <button class="pill-btn" data-address="Vote111111111111111111111111111111111111111" data-net="https://api.devnet.solana.com" type="button">Devnet System Sample</button>
+          <button class="pill-btn" data-address="vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg" data-net="https://api.mainnet-beta.solana.com" type="button">Mainnet Active Wallet</button>
+          <button class="pill-btn" data-address="demo" data-net="demo" type="button">Load Dual-Program Preview</button>
+        </div>
+      </div>
+
+      <div id="rentAlert" class="alert hidden"></div>
+
+      <div class="grid-4">
+        <article class="stat-card">
+          <span class="stat-label">Native SOL Balance</span>
+          <strong id="rentSolBalance" class="stat-value">—</strong>
+          <span class="stat-sub">Live RPC getBalance</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Total Token Accounts</span>
+          <strong id="rentTotalAccounts" class="stat-value">—</strong>
+          <span id="rentActiveSub" class="stat-sub">Legacy SPL + Token-2022</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Empty (0-Balance) ATAs</span>
+          <strong id="rentEmptyAccounts" class="stat-value">—</strong>
+          <span id="rentProgramSplit" class="stat-sub">SPL: — · Token-2022: —</span>
+        </article>
+        <article class="stat-card accent-card">
+          <span class="stat-label">Reclaimable SOL Rent</span>
+          <strong id="rentReclaimable" class="stat-value">—</strong>
+          <span class="stat-sub">Includes Token-2022 extensions</span>
+        </article>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Empty SPL &amp; Token-2022 Accounts Detected</h3>
+          <span id="rentModeChip" class="chip">Read-Only Dual Audit</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Program</th>
+                <th>Token Account (ATA)</th>
+                <th>Mint Address</th>
+                <th>Locked Rent</th>
+                <th>Exact CLI Reclaim Command</th>
+              </tr>
+            </thead>
+            <tbody id="rentTableBody">
+              <tr>
+                <td colspan="5" class="empty-cell">Enter a Solana address above or click "Load Dual-Program Preview".</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE TRANSACTION CU DECODER -->
+    <section id="tab-tx" class="panel" role="tabpanel">
+      <div class="panel-header">
+        <div>
+          <h2>Live Solana Transaction Fee &amp; Compute Unit Decoder</h2>
+          <p class="muted">
+            Paste any transaction signature — or fetch a real live Devnet transaction in one click — to inspect actual
+            Compute Units consumed, base vs. priority fee paid, and invoked programs.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="scan-form">
+          <input
+            id="txSigInput"
+            type="text"
+            class="input flex-1 mono"
+            placeholder="Paste a Solana transaction signature..."
+            aria-label="Solana transaction signature"
+          />
+          <button id="decodeTxBtn" class="btn btn-primary" type="button">Decode Transaction</button>
+          <button id="fetchLatestTxBtn" class="btn btn-secondary" type="button">Fetch Live Devnet Tx</button>
+        </div>
+        <p class="muted small">
+          Pulls real confirmed transactions via <code>getSignaturesForAddress</code> + <code>getTransaction</code> (jsonParsed, maxSupportedTransactionVersion: 0).
+        </p>
+      </div>
+
+      <div id="txAlert" class="alert hidden"></div>
+
+      <div class="grid-4">
+        <article class="stat-card">
+          <span class="stat-label">Execution Status</span>
+          <strong id="txStatusVal" class="stat-value">—</strong>
+          <span id="txSlotSub" class="stat-sub">Slot: —</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Compute Units Used</span>
+          <strong id="txCuVal" class="stat-value">—</strong>
+          <span id="txCuSub" class="stat-sub">meta.computeUnitsConsumed</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Total Fee Paid</span>
+          <strong id="txFeeVal" class="stat-value">—</strong>
+          <span id="txFeeSplitSub" class="stat-sub">Base vs. Priority: —</span>
+        </article>
+        <article class="stat-card accent-card">
+          <span class="stat-label">Fee Efficiency Verdict</span>
+          <strong id="txVerdictVal" class="stat-value">—</strong>
+          <span id="txEffSub" class="stat-sub">Effective µL / CU: —</span>
+        </article>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Invoked Programs &amp; Instructions</h3>
+            <span id="txProgCount" class="chip">0 programs</span>
+          </div>
+          <ul id="txProgramList" class="clean-list mono small">
+            <li class="muted">Click "Fetch Live Devnet Tx" or paste a signature to decode.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Onchain Execution Log Preview</h3>
+            <span class="chip">meta.logMessages</span>
+          </div>
+          <pre id="txLogsBox" class="log-box">Waiting for transaction decode...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COMMITTED SHA-256 AUDIT LEDGER & MULTI-AGENT ARCHITECTURE -->
+    <section id="tab-ledger" class="panel" role="tabpanel">
+      <div class="panel-header">
+        <div>
+          <h2>Immutable SHA-256 Audit Snapshot Ledger</h2>
+          <p class="muted">
+            Seal live Solana RPC, jitter, rent, and transaction telemetry into a browser-verified Web Crypto SHA-256 audit receipt.
+            When triggered by the AI Assistant (<code>website_commit_audit_snapshot</code>), the runtime always pauses for your explicit confirmation first.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Commit New Audit Snapshot</h3>
+          <span class="chip">Web Crypto SHA-256 · Irreversible Action</span>
+        </div>
+        <div class="scan-form">
+          <input
+            id="auditTitleInput"
+            type="text"
+            class="input flex-1"
+            placeholder="Snapshot title (e.g., Devnet Pre-Deploy Health Check)"
+            aria-label="Audit snapshot title"
+          />
+          <select id="auditNetworkSelect" class="select" aria-label="Audit network">
+            <option value="devnet" selected>devnet</option>
+            <option value="mainnet-beta">mainnet-beta</option>
+            <option value="local-lantern">local-lantern</option>
+          </select>
+          <input
+            id="auditNoteInput"
+            type="text"
+            class="input flex-1"
+            placeholder="Optional auditor note (sealed inside SHA-256 digest)"
+            aria-label="Auditor note"
+          />
+          <button id="commitAuditBtn" class="btn btn-primary" type="button">Commit Snapshot</button>
+        </div>
+      </div>
+
+      <div id="auditAlert" class="alert hidden"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Committed Audit Receipts (Browser Local Ledger)</h3>
+          <span class="chip">Verifiable JSON Export</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Audit ID &amp; Timestamp</th>
+                <th>Title &amp; Auditor Note</th>
+                <th>Network</th>
+                <th>SHA-256 Digest &amp; Telemetry</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody">
+              <tr>
+                <td colspan="5" class="empty-cell">No committed audit snapshots yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>SolPulse Agentic · Open Agentic Web Challenge + Build Station</span>
+    <span>3-Agent Neuro SAN Network · Browser-side BYOK · Read-only Solana RPC · Never asks for private keys or seed phrases</span>
+  </footer>
+</body>
+</html>

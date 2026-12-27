@@ -1,0 +1,87 @@
+{
+  "brand": "SolPulse Agentic Assistant",
+  "networks": [
+    {
+      "name": "solpulse_agentic",
+      "front_man": "solpulse_coordinator",
+      "hocon": "./solpulse_agentic.network.json",
+      "description": "Benchmark live Solana RPC latency and tail jitter, estimate priority fees, audit SPL + Token-2022 rent, decode live transactions, and commit SHA-256 audit snapshots.",
+      "tags": [
+        "agentified-website",
+        "solana",
+        "rpc-diagnostics",
+        "developer-tools"
+      ],
+      "sample_queries": [
+        "Run a live Solana Devnet RPC benchmark and a 5-probe jitter check, then summarize latency and P75 priority fees.",
+        "Configure the fee estimator for a 400,000 CU Multi-Hop Swap at the P90 urgency tier.",
+        "Load the dual-program SPL + Token-2022 rent preview and show how much SOL is trapped.",
+        "Fetch and decode a live Devnet transaction to inspect its Compute Units and fee breakdown.",
+        "Commit an audit snapshot titled 'Devnet Pre-Deploy Health Check' on devnet with note 'Ready for staging'.",
+        "Can you sign a transaction or transfer SOL from my wallet?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "solpulse_agentic",
+    "front_man": "solpulse_coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "solpulse_agentic",
+        "front_man": "solpulse_coordinator",
+        "aliases": [
+          "solpulse_agentic",
+          "solpulse_coordinator"
+        ],
+        "url": "solpulse_agentic"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_solpulse_state",
+      "configure_fee_estimator",
+      "run_rpc_benchmark",
+      "run_jitter_probe",
+      "compare_solana_rpcs",
+      "audit_wallet_rent",
+      "decode_solana_tx",
+      "commit_audit_snapshot"
+    ]
+  }
+}
